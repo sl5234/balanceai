@@ -2,6 +2,13 @@
 
 Automated accounting tool for receipt handling and basic bookkeeping.
 
+## Demo
+
+Link a bank (Plaid Sandbox), sync, ask about spending, and upload a receipt that
+merges with its bank charge.
+
+<!-- Drag the demo video here in GitHub's editor, replacing this line. -->
+
 Backend setup, MCP tool reference, and supported banks: see
 [`src/balanceai_backend/README.md`](src/balanceai_backend/README.md).
 
