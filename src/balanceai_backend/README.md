@@ -77,6 +77,46 @@ folder is inside the secrets folder, which Claude Code is denied, so the
 assistant can't open the images; their contents are shown only to you, in the
 confirmation prompt. Supported: .jpg, .png, .gif, .webp.
 
+### Saving receipts from your phone (Google Drive)
+
+Optional: make the receipts folder a Google Drive folder, so a photo saved on
+your phone (Android or iPhone) shows up on your Mac. Note that the images then
+also live in Google Drive, not only on your Mac.
+
+One-time setup:
+
+1. **Phone:** in the Google Drive app, create a folder `BalanceAI Receipts`.
+2. **Mac:** install [Google Drive for desktop](https://www.google.com/drive/download/)
+   and sign in with the same account. In Finder, open Google Drive → My Drive,
+   right-click `BalanceAI Receipts` → **Available offline** (so the files are on
+   disk, not only in the cloud). Then right-click it, hold Option, and choose
+   **Copy "BalanceAI Receipts" as Pathname**.
+3. **Point the bookkeeping server at it.** Re-add the server with
+   `BALANCEAI_RECEIPTS_DIR` set to that path. `-s user` saves it for every
+   terminal and Claude session, so this runs once. Keep any other `-e` variables
+   your server already has (`claude mcp get <name>` shows them).
+
+   ```bash
+   claude mcp remove balanceai_bookkeeping -s user
+   claude mcp add balanceai_bookkeeping -s user \
+     -e BALANCEAI_RECEIPTS_DIR="<path from step 2>" \
+     -- <repo>/src/balanceai_backend/venv/bin/python -m balanceai_backend.servers.bookkeeping_server
+   ```
+
+4. **Keep the assistant out of the folder:** it's no longer inside the secrets
+   folder, so add a deny rule to `~/.claude/settings.json`:
+
+   ```json
+   "permissions": {
+     "deny": ["Read(~/Library/CloudStorage/GoogleDrive-*/My Drive/BalanceAI Receipts/**)"]
+   }
+   ```
+
+5. Restart Claude Code.
+
+Each receipt: on your phone, take a photo → Share → Drive → `BalanceAI Receipts`.
+Back at your Mac, ask the assistant to upload it by its file name.
+
 ## Supported Banks
 
 - Chase

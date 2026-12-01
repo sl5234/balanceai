@@ -129,3 +129,26 @@ Users manually tag transactions as **lending** (money out, expect repayment) or 
 ## Voice-First Interaction (future direction)
 
 Plan to drop the chat/text interface in favor of fully voice-controlled interaction — speak the question, see the result on screen. No persistent chat history or transcript of what was asked/said needs to be displayed or stored; the user just remembers what they asked (or asks again) rather than scrolling back through a conversation log. Implication: the UI should be built around "ask → see result" as a transient interaction, not a growing message thread.
+
+---
+
+## Charts from Saved Queries (Vega-Lite, rendered locally)
+
+For USE_CASES U1. A chart is a saved query plus a saved **Vega-Lite** spec
+(declarative JSON, e.g. "bar, x = date, y = sum(amount)"), rendered locally to
+PNG (`vl-convert`) or in a local dashboard page (`vega-embed`). "Remember my
+preference" means updating the saved spec. A spec rather than Python, so no
+model-written code ever runs on the user's machine.
+
+The AI picks the spec without seeing the user's data. It sees the question, the
+SQL it wrote, the result's column names and types, the row count, the distinct
+count per column, and, if needed, made-up sample rows of the same shape. Never
+real values, or stats such as min or max.
+
+Two checks on every spec the AI returns:
+- Remove any `data.url` and insert the rows locally: the spec never chooses
+  where data comes from.
+- Every field it uses must be a column of the result; reject it otherwise.
+
+Rejected: the providers' code sandboxes (Anthropic code execution, OpenAI Code
+Interpreter, Gemini code execution), since they need the rows uploaded.

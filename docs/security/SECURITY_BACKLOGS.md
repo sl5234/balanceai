@@ -138,3 +138,40 @@ OCR errors are logged locally and replaced with a plain message (`from None`).
 The tool returns only whether it booked; details are shown only to the user,
 in the confirmation prompt. The instructions ask the assistant not to open
 receipt images.
+
+## SBL-8 — The query log (BL-27) would keep users' data in SQL text
+
+**Added:** 2026-11-30
+**Related:** BL-27; docs/product/PRODUCT_DECISIONS.md #3
+**Priority:** with BL-27; the cloud part before moving to serverless
+
+**Problem:** BL-27 logs every answered question and its SQL. The SQL can hold
+the user's data as literals (`'Blue Bottle'`, `> 100`). Locally that's no new
+exposure (same DB as the transactions); in the cloud it's user data on our
+servers.
+
+**Proposed fix:** log the question and SQL only, never result rows; delete
+queries not promoted to a report after 90 days; in the cloud, keep each
+user's log isolated and encrypted, and enforce the deletion.
+
+## SBL-9 — Nothing limits how many questions a user can ask
+
+**Added:** 2026-11-30
+**Related:** BL-27, SBL-8
+**Priority:** before moving to serverless (today everything runs locally, so a
+user only spends their own keys)
+
+**Problem:** Each question calls an LLM. Once it's a shared service, one user
+(or a script) can send questions nonstop, driving up cost or slowing the
+service for everyone.
+
+**Proposed fix:**
+- Sign-in required for every call, so each request belongs to a user.
+- Per-user rate limit (e.g. 10 questions a minute, at API Gateway or WAF) and
+  daily quota (e.g. 200 a day, more on paid plans).
+- Per-user LLM spend cap (e.g. $X a day), since questions vary in cost.
+- Reuse the query log (BL-27): the same question on the same data reruns its
+  saved SQL with no LLM call.
+- Per-call limits: question length, max tokens, a query timeout and a row
+  limit.
+- AWS budget alarms, and an alert when one user's spend jumps.
