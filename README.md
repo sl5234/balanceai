@@ -1,4 +1,8 @@
-# BalanceAI
+<p align="center">
+  <img src="docs/assets/logo.svg" width="96" alt="BalanceAI logo">
+</p>
+
+# balanceai
 
 Automated accounting tool for receipt handling and basic bookkeeping.
 

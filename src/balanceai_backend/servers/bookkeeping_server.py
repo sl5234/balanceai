@@ -44,6 +44,7 @@ from balanceai_backend.helpers.journal_entry_helper import (
     handle_sync_journal_entries_from_transactions,
 )
 from balanceai_backend.helpers.receipt_helper import receipt_consent_message
+from balanceai_backend.journals.export_journal import write_journal_csv
 from balanceai_backend.models import Bank, Journal
 from balanceai_backend.models.consent import (
     BookReceiptConsent,
@@ -286,6 +287,33 @@ def list_journals() -> list[dict]:
     """
     journals = db_find_journals(conn=conn)
     return [j.to_dict(redact_lines=True) for j in journals]
+
+
+@mcp.tool()
+def export_journal(
+    journal_id: str, start_date: date | None = None, end_date: date | None = None
+) -> dict:
+    """
+    Export a journal's lines, as they are, to a CSV file on the user's machine.
+
+    The file goes in the exports folder (never a path you choose), and its rows
+    aren't returned, so no transaction data reaches you. Tell the user the path.
+    For any other shape (some columns, totals, grouping), use a report instead.
+
+    Args:
+        journal_id: The journal ID (from list_journals).
+        start_date: Optional first date to include.
+        end_date: Optional last date to include.
+
+    Returns:
+        {"path", "row_count"}. The CSV has one row per line, in date order:
+        date, journal_entry_id, account, debit, credit, tax, description,
+        counterparty, category, bank_account_id, transaction_id.
+
+    Raises:
+        ValueError: if the journal doesn't exist or start_date is after end_date.
+    """
+    return write_journal_csv(journal_id, start_date, end_date, conn=conn)
 
 
 # ---------------------------------------------------------------------------

@@ -558,6 +558,64 @@ remove them; my.plaid.com needs an account we don't have.
 Optionally, remove BalanceAI/Plaid from the bank's connected apps meanwhile.
 To avoid this again: unlink (BL-3) before any DB wipe.
 
+## BL-27 — Reports must be saved by the user, and aren't safe
+
+**Added:** 2026-11-29
+**Related:** docs/product/PRODUCT_DECISIONS.md #3, #4; SBL-2; USE_CASES U1, U2,
+U5, U7, U8; IDEAS (Charts from Saved Queries)
+
+**Problem:** A report definition only exists if the user asks to save one and
+later picks it by name (#4, rejected). The SQL passes through the client from
+`analyze_financial_question` to `create_report_definition`, so what's saved may
+not be what ran, and getting it means approving the rows too. Saved SQL runs on
+the read-write connection and writes a CSV anywhere without asking (SBL-2).
+
+**Proposed fix (#3), keeping today's four report tools** (direction agreed;
+the tool signatures below are a draft, not agreed yet):
+- `analyze_financial_question`: first checks saved reports (its LLM sees their
+  names, terms and questions, never rows) and reuses one's SQL with the new
+  dates if it fits; else reuses the SQL of an identical earlier question not
+  marked wrong; else writes new SQL. Logs every query that runs, whether or
+  not the user approves sharing the rows. Returns `query_id`, `report_used`
+  (Claude says "Using your 'fun money' from Nov 30") and `repeated`.
+- `create_report_definition(query_id, name, terms?)`: takes a `query_id`, not
+  SQL, so no SQL passes through the client. The same name updates that report.
+- `list_report_definitions`: shows names, terms and queries.
+- `generate_report`: runs on the read-only connection; asks before writing a
+  CSV (folds in SBL-2).
+- `delete_report_definition`: unchanged ("forget fun money").
+- Later: a chart spec (Vega-Lite) and a cadence on a report.
+
+**When to save (decided 2026-11-30):**
+- Log every answered query (question, SQL, time; no rows). Promote to a report
+  only on a signal. Not saving is cheap (it can be promoted later); saving the
+  wrong thing isn't (it gets reused for a question it doesn't fit).
+- Signals: the user names it ("call this fun money"), wants it again ("every
+  week"), refines it ("exclude gas"), asks for an output ("chart this"), or asks
+  the same query shape (dates stripped) 3 times on different days. Not: one-off
+  lookups, sub-questions of a larger analysis, answers the user said were wrong.
+- Repetition is detected on the server; naming, intent and refinement by Claude.
+- Claude says it in one line ("Saved as 'fun money'"), doesn't ask; switch to
+  asking if that's too noisy. A similar existing report is updated, not
+  duplicated. "Forget fun money" undoes it.
+- Retention and cloud storage of the log: SBL-8.
+
+**When the user says an answer is wrong:** Claude must tell a wrong
+classification (fix the record; remembered as a rule, BL-10) from a wrong query
+(fix the report or the meaning of a term). Give it evidence rather than relying
+on a guess: an "explain this number" step (part of USE_CASES U6) shows the
+accounts, filters and dates the query used and a total per account (rows only
+with consent). Then Claude asks one question, e.g. "This counted only 'dining',
+$120. Is a dinner missing, or should 'restaurants' count too?" A user pointing
+at a transaction ("that's not groceries") usually means classification; at the
+total or scope ("too low", "wrong month"), usually the query. Mark the wrong
+answer so it's never reused or promoted.
+
+**Not decided yet:** each tool's signature (what it takes and returns); whether
+the Gemini parameterization pass stays or dates
+are parameterized by rule; on the third repeat, whether Claude saves it (and
+names it) or the server saves it itself.
+
 # Done
 
 Closed entries, kept for history.

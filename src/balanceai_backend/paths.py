@@ -10,3 +10,8 @@ SECRETS_DIR = Path(__file__).parent.parent / "balanceai_backend_secrets"
 # Claude Code is denied, so the assistant can't open them; upload_receipt reads
 # only from here. BALANCEAI_RECEIPTS_DIR points elsewhere, e.g. for tests.
 RECEIPTS_DIR = Path(os.environ.get("BALANCEAI_RECEIPTS_DIR") or SECRETS_DIR / "receipts")
+
+# CSV exports (export_journal). Inside the secrets folder by default, which
+# Claude Code is denied, so exported rows never reach the assistant.
+# BALANCEAI_EXPORTS_DIR points elsewhere, e.g. for tests.
+EXPORTS_DIR = Path(os.environ.get("BALANCEAI_EXPORTS_DIR") or SECRETS_DIR / "exports")
