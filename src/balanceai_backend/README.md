@@ -37,27 +37,26 @@ See `DEVELOPMENT.md` for setup, linting, formatting, and testing commands.
 
 | Tool | Description |
 |------|-------------|
-| `create_journal` | Create a new journal for a bank account |
-| `update_journal` | Update journal properties |
+| `create_journal` | Create a journal (set of books) and choose its bank accounts |
+| `update_journal` | Rename a journal or change its bank accounts |
+| `delete_journal` | Delete a journal and its entries |
 | `list_journals` | List all journals |
+| `export_journal` | Write a journal's lines to a CSV in the exports folder |
 | `upload_receipt` | Read a receipt from the receipts folder and book it, after you confirm |
+| `list_journal_entries` | List a journal's entries, after you approve sharing them |
+| `analyze_financial_question` | Answer a spending or income question from the journal |
+| `create_report_definition`, `list_report_definitions`, `delete_report_definition`, `generate_report` | Saved reports (being redesigned: docs/BACKLOGS.md BL-27) |
 
 ### balanceai_link_bank (Bank Accounts)
 
 | Tool | Description |
 |------|-------------|
-| `create_account` | Create a new bank account |
-| `upload_statement` | Parse a bank statement PDF and store transactions |
-| `list_accounts` | List all linked bank accounts |
-| `get_balance` | Get account balances |
-| `get_transactions` | Query transactions with filters |
-| `list_categories` | List categories for an account |
-| `update_categories` | Replace category list for an account |
-| `categorize_transaction` | Manually or AI-categorize a transaction |
-| `link_bank` | Connect a new bank via Plaid Hosted Link (opens a browser, blocks up to 5 min) |
+| `link_bank` | Connect a bank via Plaid Hosted Link (opens a browser, waits up to 5 min) |
+| `update_bank_link` | Log in again, or add or remove accounts, on a linked bank |
 | `list_linked_banks` | List banks linked via Plaid |
-| `sync_bank_transactions` | Pull the latest transactions for a linked bank via Plaid |
-| `get_bank_transactions` | Query transactions synced from Plaid |
+| `list_bank_accounts` | List bank accounts |
+| `sync_bank_transactions` | Pull the latest transactions for a linked bank and book them |
+| `get_bank_transactions` | Query synced transactions, after you approve sharing them |
 
 `link_bank` can also be run as a one-time local CLI command instead:
 `venv/bin/python -m balanceai_backend.bank_link.link`
@@ -119,4 +118,5 @@ Back at your Mac, ask the assistant to upload it by its file name.
 
 ## Supported Banks
 
-- Chase
+Any bank Plaid supports. Statement PDFs aren't supported (docs/BACKLOGS.md
+BL-23).

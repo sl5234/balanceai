@@ -3,7 +3,6 @@ boto3
 anthropic
 openai
 mcp<2.0.0
-pdfplumber
 pydantic
 pydantic-settings
 tavily-python

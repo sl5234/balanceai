@@ -285,8 +285,10 @@ def delete_journal(journal_id: str, conn: sqlite3.Connection = _default_conn) ->
 
 
 def update_journal(updated: Journal, conn: sqlite3.Connection = _default_conn) -> None:
-    """Replace a journal's data in storage by matching journal_id. Entries on a
-    bank account that's no longer in the journal are deleted."""
+    """Update a journal's name, description and bank accounts. Its entries are
+    left as they are, except that entries on a bank account no longer in the
+    journal are deleted (updated.lines is ignored; entries are added and
+    removed with the journal entry functions)."""
     if not find_journals(journal_id=updated.journal_id, conn=conn):
         raise ValueError(f"Journal {updated.journal_id} not found")
     with conn:
@@ -303,13 +305,5 @@ def update_journal(updated: Journal, conn: sqlite3.Connection = _default_conn) -
             ),
         )
         _save_bank_accounts(updated, conn)
-
-        # TODO: replacing every entry is only for the old AI entry tools
-        # (sync_journal_entries_from_*, helpers/journal_entry_helper.py), which
-        # save through here. Remove it when they're retired (docs/BACKLOGS.md
-        # BL-9). Until then the removed accounts' entries are deleted after it,
-        # or they'd be reinserted.
-        conn.execute("DELETE FROM journal_lines WHERE journal_id = ?", (updated.journal_id,))
-        _insert_journal_lines(updated.journal_id, updated.lines, conn)
         for bank_account_id in removed:
             delete_journal_entries_for_bank_account(updated.journal_id, bank_account_id, conn)

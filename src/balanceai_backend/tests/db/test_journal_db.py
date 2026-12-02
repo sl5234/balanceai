@@ -413,7 +413,7 @@ class TestUpdateJournal:
         assert row["name"] == "Updated name"
         assert row["description"] == "Updated description"
 
-    def test_replaces_entries(self, db, sample_journal):
+    def test_leaves_entries_alone(self, db, sample_journal):
         save_journal(sample_journal, db)
         db.execute(
             "INSERT INTO journal_lines (journal_line_id, journal_id, date, account, description, debit, credit, category, tax, counterparty, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,'2026-01-01T00:00:00+00:00','2026-01-01T00:00:00+00:00')",
@@ -438,52 +438,11 @@ class TestUpdateJournal:
         rows = db.execute(
             "SELECT * FROM journal_lines WHERE journal_id = ?", (sample_journal.journal_id,)
         ).fetchall()
-        assert len(rows) == 1
-        assert rows[0]["journal_line_id"] == "entry-2"
+        assert [r["journal_line_id"] for r in rows] == ["entry-1"]
 
     def test_raises_when_journal_not_found(self, db, sample_journal):
         with pytest.raises(ValueError, match=sample_journal.journal_id):
             update_journal(sample_journal, db)
-
-    def test_journal_not_updated_if_entries_insert_fails(self, db, sample_journal):
-        save_journal(sample_journal, db)
-        # pre-insert an entry in another journal to cause a PRIMARY KEY collision
-        other = Journal(
-            name="Other",
-        )
-        save_journal(other, db)
-        db.execute(
-            "INSERT INTO journal_lines (journal_line_id, journal_id, date, account, description, debit, credit, category, tax, counterparty, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,'2026-01-01T00:00:00+00:00','2026-01-01T00:00:00+00:00')",
-            (
-                "entry-collision",
-                other.journal_id,
-                "2026-02-01",
-                "cash",
-                "other",
-                "5.00",
-                "0",
-                None,
-                "0",
-                "Self",
-            ),
-        )
-        db.commit()
-
-        # update sample_journal with a new name and an entry whose ID collides
-        sample_journal.name = "Should not persist"
-        collision_entry = _make_entry(
-            "entry-collision", datetime.date(2026, 1, 5), Decimal("20.00")
-        )
-        sample_journal.lines = [collision_entry]
-
-        with pytest.raises(sqlite3.IntegrityError):
-            update_journal(sample_journal, db)
-
-        # journal name must be unchanged
-        row = db.execute(
-            "SELECT name FROM journals WHERE journal_id = ?", (sample_journal.journal_id,)
-        ).fetchone()
-        assert row["name"] == "January journal"
 
 
 CHECKING = "test_bank:checking:0000"
@@ -604,9 +563,8 @@ class TestEntrySource:
         entry.journal_entry_id = "e-1"
         entry.transaction_id = "txn-1"
         entry.bank_account_id = CHECKING
-        sample_journal.lines = [entry]
-
-        update_journal(sample_journal, db)
+        with db:
+            add_journal_entry(sample_journal.journal_id, [entry], db)
 
         [found] = find_journal_lines(sample_journal.journal_id, conn=db)
         assert (found.journal_entry_id, found.transaction_id, found.bank_account_id) == (
@@ -617,9 +575,12 @@ class TestEntrySource:
 
     def test_entries_without_a_source_read_as_none(self, db, sample_journal):
         save_journal(sample_journal, db)
-        sample_journal.lines = [_make_entry("entry-1", datetime.date(2026, 9, 8), Decimal("4.33"))]
-
-        update_journal(sample_journal, db)
+        with db:
+            add_journal_entry(
+                sample_journal.journal_id,
+                [_make_entry("entry-1", datetime.date(2026, 9, 8), Decimal("4.33"))],
+                db,
+            )
 
         [found] = find_journal_lines(sample_journal.journal_id, conn=db)
         assert (found.journal_entry_id, found.transaction_id, found.bank_account_id) == (
