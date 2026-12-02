@@ -4,13 +4,11 @@ BalanceAI MCP Server
 Provides tools for journal management.
 """
 
-import csv
 import json
 import logging
 import re
 import sqlite3
 from datetime import UTC, date, datetime
-from pathlib import Path
 
 from mcp.server.fastmcp import Context, FastMCP
 
@@ -39,13 +37,9 @@ from balanceai_backend.helpers.financial_query_helper import (
     check_analyze_filters,
     hide_descriptions,
 )
-from balanceai_backend.helpers.journal_entry_helper import (
-    handle_sync_journal_entries_from_bank_statement,
-    handle_sync_journal_entries_from_transactions,
-)
 from balanceai_backend.helpers.receipt_helper import receipt_consent_message
 from balanceai_backend.journals.export_journal import write_journal_csv
-from balanceai_backend.models import Bank, Journal
+from balanceai_backend.models import Journal
 from balanceai_backend.models.consent import (
     BookReceiptConsent,
     ShareJournalEntriesConsent,
@@ -397,58 +391,6 @@ async def upload_receipt(
     }
 
 
-@mcp.tool()
-def sync_journal_entries_from_transactions(
-    journal_id: str,
-    transactions: dict,
-) -> dict:
-    """
-    Create or update journal entries from Plaid transactions.
-
-    Uses an LLM to map structured transaction data to journal entries with appropriate
-    debit/credit/account classifications using double-entry bookkeeping.
-
-    If a matching entry already exists (same date, account, and similar description),
-    the existing entry is updated with the latest values — preserving its original ID.
-    Otherwise, a new entry is created.
-
-    Args:
-        journal_id: The journal ID to add or update entries in
-        transactions: Plaid transactions response object (with added, modified, removed, etc.)
-
-    Returns:
-        dict with the updated journal
-    """
-    return handle_sync_journal_entries_from_transactions(journal_id, transactions)
-
-
-@mcp.tool()
-def sync_journal_entries_from_bank_statement(
-    journal_id: str,
-    file_path: str,
-    bank: Bank,
-) -> dict:
-    """
-    Create or update journal entries from a bank statement PDF.
-
-    Parses the PDF using the bank's statement parser, then uses an LLM to map
-    each transaction to journal entries using double-entry bookkeeping.
-
-    If a matching entry already exists (same date, account, and similar description),
-    the existing entry is updated with the latest values — preserving its original ID.
-    Otherwise, a new entry is created.
-
-    Args:
-        journal_id: The journal ID to add or update entries in
-        file_path: Local path to the bank statement PDF
-        bank: The bank this statement is from (selects the statement parser)
-
-    Returns:
-        dict with the updated journal
-    """
-    return handle_sync_journal_entries_from_bank_statement(journal_id, file_path, bank)
-
-
 # TODO: Add a tool that identifies recurring transactions over months.  And notifies.
 # TODO: Add a tool that identifies a payment that needs to be made.  And proactively check debit account for sufficient funds.  And notifies.
 
@@ -489,50 +431,6 @@ async def list_journal_entries(
     if result.action != "accept":
         raise PermissionError("User declined to share journal entries.")
     return [entry_to_dict(e) for e in entries]
-
-
-@mcp.tool()
-def publish_journal(journal_id: str, output_dir: str) -> dict:
-    """
-    Export journal entries to a CSV file.
-
-    The filename is derived from the journal's name and id.
-
-    Args:
-        journal_id: The journal ID to export
-        output_dir: Local directory path where the CSV will be written
-
-    Returns:
-        dict with output_path and number of rows written
-    """
-
-    results = db_find_journals(journal_id=journal_id, conn=conn)
-    if not results:
-        raise ValueError(f"Journal {journal_id} not found")
-    journal = results[0]
-
-    filename = f"{journal.name}_{journal_id}.csv"
-    out = Path(output_dir) / filename
-    out.parent.mkdir(parents=True, exist_ok=True)
-
-    fieldnames = [
-        "journal_line_id",
-        "date",
-        "account",
-        "description",
-        "debit",
-        "credit",
-        "category",
-        "tax",
-        "counterparty",
-    ]
-    with out.open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writeheader()
-        for entry in journal.lines:
-            writer.writerow(entry.to_dict())
-
-    return {"output_path": str(out), "rows_written": len(journal.lines)}
 
 
 @mcp.tool()

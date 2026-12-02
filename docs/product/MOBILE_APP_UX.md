@@ -73,7 +73,7 @@ view (e.g. the income statement itself), generated via `generate_report`.
 
 - **Bank account sync / statement upload** entry point — not in the "+" menu for now.
   The backend capability already exists (manual PDF statement upload via
-  `upload_statement`, Chase-only parser); this is purely a "where does it live in the
+  `upload_statement`, Chase-only parser; removed 2026-12-02, BL-9); this is purely a "where does it live in the
   new nav" question to answer later. Live account linking via Plaid remains unbuilt
   (service stub exists, no tool wired to it).
 - **Floating top-left avatar** for a profile/account drawer — shelved, may revisit.

@@ -3,10 +3,9 @@ import datetime
 from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import Enum
-from pathlib import Path
 
 from appdevcommons.unique_id import UniqueIdGenerator
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field
 
 
 class JournalAccount(str, Enum):
@@ -160,34 +159,6 @@ class GeneratedJournalLine(BaseModel):
             journal_line_id=UniqueIdGenerator.generate_id(),
             **self.model_dump(),
         )
-
-
-class GeneratedJournalEntrySet(BaseModel):
-    lines: list[GeneratedJournalLine] = Field(
-        description=(
-            "The journal entries for this transaction. "
-            "Use double-entry bookkeeping: each transaction should have at least two entries "
-            "where debits equal credits."
-        )
-    )
-
-    @model_validator(mode="after")
-    def validate_balanced(self) -> "GeneratedJournalEntrySet":
-        total_debit = sum(e.debit for e in self.lines)
-        total_credit = sum(e.credit for e in self.lines)
-        if total_debit != total_credit:
-            raise ValueError(
-                f"Journal entries are not balanced: total debit {total_debit} != total credit {total_credit}"
-            )
-        return self
-
-
-class ReceiptInputConfig(BaseModel):
-    input_local_path: Path
-
-
-class PlaidTransactionInputConfig(BaseModel):
-    transactions: dict
 
 
 class JournalLine(GeneratedJournalLine):

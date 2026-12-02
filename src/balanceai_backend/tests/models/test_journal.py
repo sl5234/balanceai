@@ -4,7 +4,6 @@ from decimal import Decimal
 import pytest
 from balanceai_backend.models.journal import (
     COUNTERPARTY_SELF,
-    GeneratedJournalEntrySet,
     GeneratedJournalLine,
     JournalAccount,
     JournalLine,
@@ -121,32 +120,6 @@ def entry_dict():
         "tax": "2.25",
         "counterparty": COUNTERPARTY_SELF,
     }
-
-
-# ---------------------------------------------------------------------------
-# GeneratedJournalEntrySet
-# ---------------------------------------------------------------------------
-
-
-class TestGeneratedJournalEntrySet:
-    def test_accepts_balanced_entries(self, base_entry):
-        cash = base_entry.model_copy(
-            update={
-                "account": JournalAccount.CASH,
-                "debit": Decimal(0),
-                "credit": Decimal("25.00"),
-            }
-        )
-        result = GeneratedJournalEntrySet(lines=[base_entry, cash])
-        assert len(result.lines) == 2
-
-    def test_accepts_empty_entries(self):
-        result = GeneratedJournalEntrySet(lines=[])
-        assert result.lines == []
-
-    def test_rejects_unbalanced_entries(self, base_entry):
-        with pytest.raises(ValueError, match="not balanced"):
-            GeneratedJournalEntrySet(lines=[base_entry])
 
 
 # ---------------------------------------------------------------------------

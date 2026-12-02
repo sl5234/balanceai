@@ -43,6 +43,7 @@ that connection when saved; ask before writing a CSV.
 ## SBL-3 — Old tools share data without consent
 
 **Added:** 2026-11-03
+**Status:** fixed 2026-12-02
 
 **Problem:** `get_transactions`, `get_balance`, `categorize_transaction` and
 `sync_journal_entries_from_*` return or act on transaction data with no
@@ -50,6 +51,8 @@ consent prompt.
 
 **Proposed fix:** add consent like `list_journal_entries`, or retire them
 (see BL-9).
+
+**Fix (2026-12-02):** retired (BL-9).
 
 ## SBL-4 — DEBUG logs write transaction content to disk
 
@@ -175,3 +178,15 @@ service for everyone.
 - Per-call limits: question length, max tokens, a query timeout and a row
   limit.
 - AWS budget alarms, and an alert when one user's spend jumps.
+
+## SBL-10 — upload_statement and publish_journal took any path
+
+**Added:** 2026-12-02
+**Status:** fixed 2026-12-02
+
+**Problem:** like SBL-7 for receipts: `upload_statement(file_path)` parsed any
+PDF on the machine, and `publish_journal(output_dir)` wrote the journal to a
+CSV in any folder, without asking.
+
+**Fix (2026-12-02):** both retired (BL-9). `export_journal` writes only to the
+exports folder (balanceai_backend_secrets/exports), readable only by the user.

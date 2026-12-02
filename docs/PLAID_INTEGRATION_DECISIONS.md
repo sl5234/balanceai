@@ -61,7 +61,7 @@
 2. **Raw transactions → journals and journal entries.**
 3. **Receipts and statements** moved onto the same Account and journal model.
 
-**Short example:** Link Tartan Bank → its Accounts appear in `list_accounts` → `sync_bank_transactions` saves raw transactions under keys like `tartan_bank:credit:1234` → only then start on journals.
+**Short example:** Link Tartan Bank → its Accounts appear in `list_accounts` (since replaced by `list_bank_accounts`) → `sync_bank_transactions` saves raw transactions under keys like `tartan_bank:credit:1234` → only then start on journals.
 
 **Grounded facts:**
 - [verified] User's chosen order in this conversation.
