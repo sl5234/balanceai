@@ -7,7 +7,8 @@ This document lists all commands for building, linting, formatting, and testing 
 
 Secrets and local data live in `src/balanceai_backend_secrets/` (git-ignored), outside
 this package so tools that scan it never touch them: `.env` (copy `.env.example`) and
-`data/` (the SQLite database). Tests use a temp data folder and no `.env`.
+`data/` (the SQLite database). Tests use temp data, exports and logs folders, fake AI
+keys and no `.env`, so they never call a real AI provider (those are in `integ_tests/`).
 
 ## Setup
 

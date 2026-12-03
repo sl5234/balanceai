@@ -190,3 +190,16 @@ CSV in any folder, without asking.
 
 **Fix (2026-12-02):** both retired (BL-9). `export_journal` writes only to the
 exports folder (balanceai_backend_secrets/exports), readable only by the user.
+
+## SBL-11 — KMS-encrypted API keys and the key's ARN were in the public repo
+
+**Added:** 2026-12-02
+**Status:** fixed 2026-12-02
+
+**Problem:** `config.py` held the AI providers' keys encrypted with the
+author's AWS KMS key, plus the key's ARN (which names the AWS account). Safe
+only while the key policy stays tight, and no one else could run the code.
+
+**Fix (2026-12-02):** keys come from `balanceai_backend_secrets/.env` as plain
+settings (`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `TAVILY_API_KEY`); the KMS code,
+ciphertexts and ARN are removed. They remain in git history, which is accepted.

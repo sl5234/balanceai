@@ -1,7 +1,5 @@
 appdevcommons>=0.1.4
-boto3
 anthropic
-openai
 mcp<2.0.0
 pydantic
 pydantic-settings

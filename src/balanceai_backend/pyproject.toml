@@ -9,10 +9,7 @@ description = "Automated accounting tool for receipt handling and bookkeeping"
 requires-python = ">=3.12"
 dependencies = [
     "appdevcommons>=0.1.4",
-    "boto3",
-    "google-cloud-aiplatform",
     "anthropic",
-    "openai",
     "mcp<2.0.0",
     "pydantic",
     "pydantic-settings",
@@ -55,7 +52,6 @@ dev = [
 packages = [
     "balanceai_backend",
     "balanceai_backend.bank_link",
-    "balanceai_backend.dagger",
     "balanceai_backend.db",
     "balanceai_backend.helpers",
     "balanceai_backend.journals",

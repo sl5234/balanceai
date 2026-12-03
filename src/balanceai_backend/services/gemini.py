@@ -13,10 +13,10 @@ class GeminiClient:
         """Initialize the Gemini client.
 
         Args:
-            api_key: Gemini API key. Defaults to the KMS-decrypted key from settings.
+            api_key: Gemini API key. Defaults to GEMINI_API_KEY from .env.
             model_id: The Gemini model to use.
         """
-        self.client = genai.Client(api_key=api_key or settings.gemini_api_key)
+        self.client = genai.Client(api_key=api_key or settings.require("gemini_api_key"))
         self.model_id = model_id if model_id is not None else DEFAULT_MODEL_ID
 
     def converse(
