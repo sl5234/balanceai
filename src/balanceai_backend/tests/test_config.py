@@ -27,3 +27,9 @@ class TestSettings:
         monkeypatch.setenv("TAVILY_API_KEY", "")
         with pytest.raises(RuntimeError, match="TAVILY_API_KEY"):
             Settings().require("tavily_api_key")
+
+    def test_content_logging_is_off_unless_balanceai_log_content_is_set(self, monkeypatch):
+        monkeypatch.delenv("BALANCEAI_LOG_CONTENT", raising=False)
+        assert Settings().log_content is False
+        monkeypatch.setenv("BALANCEAI_LOG_CONTENT", "1")
+        assert Settings().log_content is True

@@ -83,6 +83,7 @@ from balanceai_backend.source_transactions.sync_source_transactions_from_receipt
     sync_source_transactions_from_receipt,
 )
 from balanceai_backend.utils.journal_line_util import date_range, entry_to_dict, group_into_entries
+from balanceai_backend.utils.log_util import error_text, hidden
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
@@ -505,7 +506,7 @@ async def analyze_financial_question(
 
     user_message = "\n".join(user_parts)
     system_prompt = financial_query_system_prompt(datetime.now(UTC).date())
-    logger.debug("analyze_financial_question | user_message: %s", user_message)
+    logger.debug("analyze_financial_question | user_message: %s", hidden(user_message))
     logger.debug("analyze_financial_question | system_prompt: %s", system_prompt)
 
     query = anthropic_service.parse(
@@ -519,7 +520,7 @@ async def analyze_financial_question(
     )
     if query is None:
         raise ValueError("The AI declined to write a query for this question.")
-    logger.debug("analyze_financial_question | response: %s", query.model_dump_json())
+    logger.debug("analyze_financial_question | response: %s", hidden(query.model_dump_json()))
     if query.rejection is not None:
         raise ValueError(REJECTION_MESSAGES[query.rejection])
     if not query.sql:
@@ -527,8 +528,8 @@ async def analyze_financial_question(
     sql, description = query.sql, query.description
 
     # The error text can quote journal values (e.g. a value that isn't UTF-8),
-    # and it would reach the assistant before the consent prompt (SBL-1), so
-    # keep it in the local log only.
+    # and it would reach the assistant before the consent prompt (SBL-1), so it
+    # isn't returned; the log keeps only its type unless content logging is on.
     try:
         # Amounts are stored as REAL (binary floats), so sums pick up noise
         # like 0.30000000000000004 (0.1 + 0.2).
@@ -536,10 +537,10 @@ async def analyze_financial_question(
             {k: round(v, 2) if isinstance(v, float) else v for k, v in dict(r).items()}
             for r in readonly_journal_conn.execute(sql).fetchall()
         ]
-    except sqlite3.Error:
-        logger.warning("analyze_financial_question | query failed", exc_info=True)
+    except sqlite3.Error as e:
+        logger.warning("analyze_financial_question | query failed (%s)", error_text(e))
         raise RuntimeError(UNANSWERABLE_MESSAGE) from None
-    logger.debug("analyze_financial_question | rows (%d): %s", len(rows), rows)
+    logger.debug("analyze_financial_question | rows (%d): %s", len(rows), hidden(rows))
 
     result = {
         "question": question,
@@ -608,7 +609,7 @@ def create_report_definition(
         prompt=prompt,
         description=desc,
     )
-    logger.debug("create_report_definition | user_message: %s", user_message)
+    logger.debug("create_report_definition | user_message: %s", hidden(user_message))
 
     try:
         raw = gemini_converse(
@@ -620,7 +621,7 @@ def create_report_definition(
     except Exception:
         logger.exception("create_report_definition | gemini call failed")
         raise
-    logger.debug("create_report_definition | raw_response:\n%s", raw)
+    logger.debug("create_report_definition | raw_response:\n%s", hidden(raw))
 
     try:
         json_match = re.search(r"```(?:json)?\s*([\s\S]*?)```", raw)
@@ -703,10 +704,8 @@ def generate_report(
     defn = matches[0]
 
     params: dict = parameters or {}
-    logger.debug(
-        "generate_report | id: %s | name: %s | params: %s", report_definition_id, defn.name, params
-    )
-    logger.debug("generate_report | sql_template: %s", defn.sql_template)
+    logger.debug("generate_report | id: %s | params: %s", report_definition_id, hidden(params))
+    logger.debug("generate_report | sql_template: %s", hidden(defn.sql_template))
 
     # TODO(SBL-2): run on readonly_journal_conn and ask before writing the CSV.
     rows = [dict(r) for r in conn.execute(defn.sql_template, params).fetchall()]

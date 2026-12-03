@@ -29,6 +29,7 @@ from balanceai_backend.source_transactions.source_transaction_db import (
     upsert_source_transaction,
 )
 from balanceai_backend.utils.general_util import IdPrefix, generate_id, get_mime_type
+from balanceai_backend.utils.log_util import error_text
 from balanceai_backend.utils.ocr_util import OcrUtil
 
 logger = logging.getLogger(__name__)
@@ -74,8 +75,8 @@ def read_receipt(path: Path) -> ReceiptExtraction:
             output_format=ReceiptExtraction,
             mime_type=mime_type,
         )
-    except Exception:
-        logger.warning("read_receipt | failed", exc_info=True)
+    except Exception as e:  # noqa: BLE001 - logged by type only (SBL-4), then re-raised plainly
+        logger.warning("read_receipt | failed (%s)", error_text(e))
         raise ValueError(_UNREADABLE) from None
 
 

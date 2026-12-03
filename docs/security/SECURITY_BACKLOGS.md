@@ -58,6 +58,7 @@ consent prompt.
 
 **Added:** 2026-11-03
 **Related:** docs/security/MODEL_PROVIDER_SECURITY_DECISIONS.md #1
+**Status:** fixed 2026-12-02
 **Priority:** before launch (kept as is for now: logs stay on the user's Mac
 and are useful while debugging; decided 2026-11-08)
 
@@ -75,6 +76,12 @@ written to disk, so logs are redacted whether the user approves or declines.
 **Proposed fix:** before launch, redact all logs: log ids and counts only by
 default (e.g. `rows: 412`, `query failed (OperationalError)`), and gate content
 logging behind an explicit opt-in (e.g. `BALANCEAI_LOG_CONTENT=1`).
+
+**Fix (2026-12-02):** done as proposed. `utils/log_util.py`'s `hidden()` and
+`error_text()` keep questions, SQL, rows, AI replies, web searches and error
+messages out of the logs unless `BALANCEAI_LOG_CONTENT=1` is set in `.env`.
+(The old log files named above went with BL-9; logs written before this fix
+still hold content and should be deleted.)
 
 ## SBL-5 — analyze_financial_question returns rows unredacted
 

@@ -6,6 +6,7 @@ from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from balanceai_backend.config import settings
 from balanceai_backend.db.bank_account_db import upsert_bank_account
 from balanceai_backend.db.connection import create_schema
 from balanceai_backend.db.journal_db import find_booked_transactions
@@ -721,6 +722,40 @@ class TestAnalyzeFinancialQuestion:
 
     def test_every_rejection_has_a_message(self):
         assert set(REJECTION_MESSAGES) == set(QueryRejection)
+
+
+class TestAnalyzeLogs:
+    """SBL-4: the log keeps counts and error types; questions, SQL and rows
+    only with BALANCEAI_LOG_CONTENT=1."""
+
+    _LOGGER = "balanceai_backend.servers.bookkeeping_server"
+    _SQL = "SELECT 'Blue Bottle Coffee' AS counterparty, 12.5 AS debit"
+
+    def _logged(self, caplog, sql=_SQL, question="Coffee spend in March?") -> str:
+        ctx = _make_ctx(AcceptedElicitation(data=ShareQueryRowsConsent()))
+        with caplog.at_level("DEBUG", logger=self._LOGGER):
+            try:
+                _analyze(sql, ctx, question)
+            except RuntimeError:
+                pass
+        return "\n".join(r.getMessage() for r in caplog.records)
+
+    def test_by_default_only_the_row_count_is_logged(self, caplog):
+        log = self._logged(caplog)
+        assert "rows (1)" in log
+        assert "Blue Bottle" not in log
+        assert "Coffee spend in March" not in log
+
+    def test_content_is_logged_when_opted_in(self, caplog, monkeypatch):
+        monkeypatch.setattr(settings, "log_content", True)
+        log = self._logged(caplog)
+        assert "Blue Bottle" in log
+        assert "Coffee spend in March" in log
+
+    def test_a_failed_query_logs_only_its_type(self, caplog):
+        log = self._logged(caplog, sql="SELECT 'Acme Corp|5000.0' || x'ff' AS x")
+        assert "query failed (OperationalError)" in log
+        assert "Acme Corp" not in log
 
 
 class TestAnalyzeFilters:
