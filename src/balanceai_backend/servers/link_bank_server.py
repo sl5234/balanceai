@@ -6,7 +6,6 @@ whether sourced from uploaded statement PDFs or synced from Plaid.
 """
 
 import logging
-from pathlib import Path
 
 import plaid
 from mcp.server.fastmcp import Context, FastMCP
@@ -19,11 +18,10 @@ from balanceai_backend.bank_link.linked_banks import (
     update_link,
 )
 from balanceai_backend.bank_link.plaid_item_db import find_plaid_items as db_find_plaid_items
-from balanceai_backend.config import settings
-from balanceai_backend.dagger.aws import AWSClients
 from balanceai_backend.db.bank_account_db import find_bank_accounts as db_find_bank_accounts
 from balanceai_backend.helpers.plaid_helper import save_linked_plaid_item
 from balanceai_backend.models.consent import ShareTransactionsConsent
+from balanceai_backend.paths import LOGS_DIR
 from balanceai_backend.services.plaid import plaid_error_code
 from balanceai_backend.source_transactions.process_source_transactions import (
     classify_and_book_transactions,
@@ -43,8 +41,8 @@ def _log_to_file() -> None:
     to a file next to the bookkeeping server's, so sync and classification
     problems can be read afterwards. Called on startup only, so tests that
     import this module don't write to the real log."""
-    log_path = Path(__file__).resolve().parents[3] / "logs" / "link_bank_server.log"
-    log_path.parent.mkdir(exist_ok=True)
+    LOGS_DIR.mkdir(parents=True, exist_ok=True)
+    log_path = LOGS_DIR / "link_bank_server.log"
     package_logger = logging.getLogger("balanceai_backend")
     package_logger.setLevel(logging.INFO)
     handler = logging.FileHandler(log_path, mode="a")
@@ -86,11 +84,6 @@ mcp = FastMCP(
       or update_journal.
     """,
 )
-
-_aws_clients = AWSClients(region_name=settings.aws_region)
-if not _aws_clients.is_initialized():
-    _aws_clients.initialize()
-settings.set_aws_clients(_aws_clients)
 
 
 @mcp.tool()

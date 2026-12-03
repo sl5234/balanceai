@@ -32,7 +32,7 @@ def messages(
     Returns:
         The model's response text
     """
-    client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
+    client = anthropic.Anthropic(api_key=settings.require("anthropic_api_key"))
 
     input_content: list[TextBlockParam | ImageBlockParam]
     if isinstance(content, bytes):
@@ -92,7 +92,9 @@ def parse[ParsedT: BaseModel](
     Returns:
         The parsed reply, or None if the model declined to answer.
     """
-    client = anthropic.Anthropic(api_key=settings.anthropic_api_key, max_retries=0, timeout=timeout)
+    client = anthropic.Anthropic(
+        api_key=settings.require("anthropic_api_key"), max_retries=0, timeout=timeout
+    )
     resp = client.messages.parse(
         model=model_id,
         max_tokens=max_output_tokens,

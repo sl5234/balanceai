@@ -2,6 +2,28 @@
 
 ## Setup
 
+Install it first (see `DEVELOPMENT.md`: venv and `pip install -e ".[dev]"`).
+
+### Keys
+
+Everything comes from one file, `src/balanceai_backend_secrets/.env` (git-ignored,
+and denied to Claude Code). No cloud account is needed beyond these keys.
+
+```bash
+cd src/balanceai_backend
+cp .env.example ../balanceai_backend_secrets/.env
+chmod 600 ../balanceai_backend_secrets/.env
+```
+
+Then fill it in:
+
+- Plaid: `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV` (from
+  https://dashboard.plaid.com, Team Settings > Keys; start with `sandbox`).
+- AI providers: `ANTHROPIC_API_KEY` (classification, receipts, questions),
+  `GEMINI_API_KEY` (report definitions), `TAVILY_API_KEY` (merchant lookup).
+
+A missing key is reported by name when a tool first needs it.
+
 ### Claude Code
 
 ```bash
@@ -16,11 +38,11 @@ Or add directly to `~/.claude.json`:
 {
   "mcpServers": {
     "balanceai_bookkeeping": {
-      "command": "/Users/sl5234/Workspace/BalanceAI/src/balanceai_backend/venv/bin/python",
+      "command": "<repo>/src/balanceai_backend/venv/bin/python",
       "args": ["-m", "balanceai_backend.servers.bookkeeping_server"]
     },
     "balanceai_link_bank": {
-      "command": "/Users/sl5234/Workspace/BalanceAI/src/balanceai_backend/venv/bin/python",
+      "command": "<repo>/src/balanceai_backend/venv/bin/python",
       "args": ["-m", "balanceai_backend.servers.link_bank_server"]
     }
   }

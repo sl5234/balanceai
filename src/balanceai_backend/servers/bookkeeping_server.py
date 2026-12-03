@@ -12,9 +12,7 @@ from datetime import UTC, date, datetime
 
 from mcp.server.fastmcp import Context, FastMCP
 
-from balanceai_backend.config import settings
 from balanceai_backend.constants import FINANCIAL_QUERY_MODEL_ID
-from balanceai_backend.dagger.aws import AWSClients
 from balanceai_backend.db.bank_account_db import create_cash_account, find_bank_accounts
 from balanceai_backend.db.connection import conn
 from balanceai_backend.db.journal_db import (
@@ -52,6 +50,7 @@ from balanceai_backend.models.financial_query import (
 )
 from balanceai_backend.models.receipt import AccountMatch, ReceiptAccount
 from balanceai_backend.models.report import ReportDefinition
+from balanceai_backend.paths import LOGS_DIR
 from balanceai_backend.prompts.financial_query_prompt import financial_query_system_prompt
 from balanceai_backend.prompts.report_definition_prompt import (
     report_definition_system_prompt,
@@ -87,15 +86,17 @@ from balanceai_backend.utils.journal_line_util import date_range, entry_to_dict,
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
-_fh = logging.FileHandler("/Users/sl5234/Workspace/BalanceAI/logs/bookkeeping_server.log", mode="a")
-_fh.setLevel(logging.DEBUG)
-_fh.setFormatter(logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s"))
-logger.addHandler(_fh)
 
-_aws_clients = AWSClients(region_name=settings.aws_region)
-if not _aws_clients.is_initialized():
-    _aws_clients.initialize()
-settings.set_aws_clients(_aws_clients)
+
+def _log_to_file() -> None:
+    """Log this server's messages to logs/bookkeeping_server.log. Called on
+    startup only, so tests that import this module don't write to the real log."""
+    LOGS_DIR.mkdir(parents=True, exist_ok=True)
+    handler = logging.FileHandler(LOGS_DIR / "bookkeeping_server.log", mode="a")
+    handler.setLevel(logging.DEBUG)
+    handler.setFormatter(logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s"))
+    logger.addHandler(handler)
+
 
 mcp = FastMCP(
     "balanceai_bookkeeping",
@@ -730,4 +731,5 @@ def generate_report(
 
 
 if __name__ == "__main__":
+    _log_to_file()
     mcp.run()

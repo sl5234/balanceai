@@ -20,8 +20,6 @@ from unittest.mock import patch
 
 import pytest
 
-from balanceai_backend.config import settings
-from balanceai_backend.dagger.aws import AWSClients
 from balanceai_backend.db.bank_account_db import upsert_bank_account
 from balanceai_backend.db.connection import create_schema
 from balanceai_backend.db.transaction_db import find_transactions
@@ -122,12 +120,6 @@ _CASES = [
 @pytest.fixture(scope="module")
 def classified() -> dict[str, JournalAccount]:
     """Classify every case with the real AI once; counter account by transaction id."""
-    # The API key is KMS-encrypted; the servers set this up on import.
-    aws_clients = AWSClients(region_name=settings.aws_region)
-    if not aws_clients.is_initialized():
-        aws_clients.initialize()
-    settings.set_aws_clients(aws_clients)
-
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
     create_schema(conn)
