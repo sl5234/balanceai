@@ -102,14 +102,9 @@ the database until you delete `src/balanceai_backend_secrets/data/balanceai.db`.
 More setup, every tool, and receipts:
 [`src/balanceai_backend/README.md`](src/balanceai_backend/README.md).
 
-## Try it on Glama
+## Listed on
 
-<a href="https://glama.ai/mcp/servers/@sl5234/balanceai">
-  <img width="380" height="200" src="https://glama.ai/mcp/servers/@sl5234/balanceai/badge" alt="BalanceAI MCP server on Glama" />
-</a>
-
-On [Glama](https://glama.ai/mcp/servers/@sl5234/balanceai) you can browse
-BalanceAI's tools and check its quality score before installing it.
+- [Glama](https://glama.ai/mcp/servers/@sl5234/balanceai)
 
 ## Contributing
 
