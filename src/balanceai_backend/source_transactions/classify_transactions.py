@@ -34,6 +34,7 @@ from balanceai_backend.prompts.classify_transaction_prompt import classify_trans
 from balanceai_backend.services import anthropic as anthropic_service
 from balanceai_backend.services import tavily as tavily_service
 from balanceai_backend.source_transactions.source_transaction_db import find_source_transactions
+from balanceai_backend.utils.log_util import error_text, hidden
 
 logger = logging.getLogger(__name__)
 # DEBUG so web search queries and results reach the link-bank server's log,
@@ -299,8 +300,8 @@ def _index_answers(
             logger.warning(
                 "The AI gave conflicting answers for transactions %s: %s, then %s; using the last",
                 _transaction_ids([batch[classified.index]]),
-                earlier.model_dump(),
-                classified.model_dump(),
+                hidden(earlier.model_dump()),
+                hidden(classified.model_dump()),
             )
         answer_by_index[classified.index] = classified
     return answer_by_index
@@ -359,7 +360,10 @@ def _classify_batch(inputs: list[dict], stop_signal: _StopSignal) -> _Classifier
             raise RuntimeError(f"Gave up after {_MAX_ATTEMPTS} attempts: {error}") from error
         wait = min(2.0**attempt, _MAX_RETRY_WAIT_SECONDS) + random.uniform(0, 1)
         logger.warning(
-            "Classification attempt %d failed (%s); retrying in %.0fs", attempt, error, wait
+            "Classification attempt %d failed (%s); retrying in %.0fs",
+            attempt,
+            error_text(error),
+            wait,
         )
         time.sleep(wait)
     raise AssertionError("unreachable")
@@ -387,8 +391,8 @@ def _search_web(sources: list[SourceTransaction]) -> dict[str, str]:
         logger.debug(
             "Web search for transaction %s | query: %s | result: %s",
             source.source_transaction_id,
-            query,
-            (results[key] or "")[:_LOGGED_RESULT_CHARS] or None,
+            hidden(query),
+            hidden((results[key] or "")[:_LOGGED_RESULT_CHARS] or None),
         )
     return {key: result for key, result in results.items() if result}
 

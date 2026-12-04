@@ -10,6 +10,11 @@ this package so tools that scan it never touch them: `.env` (copy `.env.example`
 `data/` (the SQLite database). Tests use temp data, exports and logs folders, fake AI
 keys and no `.env`, so they never call a real AI provider (those are in `integ_tests/`).
 
+Server logs go to the repo's `logs/` folder and keep ids, counts and error types only.
+To debug with the actual questions, SQL, rows and AI replies, set
+`BALANCEAI_LOG_CONTENT=1` in `.env`, restart the servers, and turn it off (and delete
+those logs) when done.
+
 ## Setup
 
 ```bash

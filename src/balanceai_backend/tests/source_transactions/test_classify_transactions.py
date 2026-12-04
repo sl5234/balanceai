@@ -10,6 +10,7 @@ from unittest.mock import patch
 import anthropic
 import httpx
 import pytest
+from balanceai_backend.config import settings
 from balanceai_backend.db.bank_account_db import upsert_bank_account
 from balanceai_backend.db.connection import create_schema
 from balanceai_backend.db.transaction_db import find_transactions, update_transaction
@@ -617,7 +618,7 @@ class TestLogging:
         [record] = caplog.records
         assert record.getMessage() == "The AI skipped transactions ['t2']"
 
-    def test_conflicting_answers_log_both_and_keep_the_last(self, db, fake_ai, caplog):
+    def _classify_with_conflicting_answers(self, db, fake_ai, caplog) -> str:
         for i in range(3):
             upsert_source_transaction(_txn(f"uber{i}", description="Uber"), conn=db)
 
@@ -632,11 +633,24 @@ class TestLogging:
             classify_transactions(conn=db)
 
         [record] = caplog.records
-        message = record.getMessage()
+        return record.getMessage()
+
+    def test_conflicting_answers_log_the_ids_and_keep_the_last(self, db, fake_ai, caplog):
+        message = self._classify_with_conflicting_answers(db, fake_ai, caplog)
+
         assert "conflicting answers" in message
         assert all(f"'uber{i}'" in message for i in range(3))
-        assert "'dining'" in message and "'commute'" in message
+        assert "'dining'" not in message and "'commute'" not in message
         assert {t.classification.category for t in find_transactions(conn=db)} == {"commute"}
+
+    def test_conflicting_answers_are_logged_when_content_logging_is_on(
+        self, db, fake_ai, caplog, monkeypatch
+    ):
+        monkeypatch.setattr(settings, "log_content", True)
+
+        message = self._classify_with_conflicting_answers(db, fake_ai, caplog)
+
+        assert "'dining'" in message and "'commute'" in message
 
     def test_identical_duplicate_answers_log_nothing(self, db, fake_ai, caplog):
         upsert_source_transaction(_txn("t1"), conn=db)

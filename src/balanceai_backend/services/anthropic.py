@@ -5,6 +5,7 @@ from typing import Literal
 import anthropic
 from anthropic.types import ImageBlockParam, TextBlock, TextBlockParam
 from balanceai_backend.config import settings
+from balanceai_backend.utils.log_util import hidden
 from pydantic import BaseModel
 
 ImageMimeType = Literal["image/jpeg", "image/png", "image/gif", "image/webp"]
@@ -109,6 +110,6 @@ def parse[ParsedT: BaseModel](
             model_id,
             resp.stop_reason,
             resp.usage,
-            resp.content,
+            hidden(resp.content),
         )
     return resp.parsed_output

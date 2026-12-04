@@ -1,5 +1,6 @@
 import os
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from balanceai_backend.paths import SECRETS_DIR
@@ -18,6 +19,10 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None  # classification, receipt OCR, analyze
     gemini_api_key: str | None = None  # create_report_definition
     tavily_api_key: str | None = None  # merchant lookup during classification
+
+    # Logs keep ids, counts and error types only. Set BALANCEAI_LOG_CONTENT=1 to
+    # also log questions, SQL, rows and AI replies while debugging (SBL-4).
+    log_content: bool = Field(default=False, validation_alias="BALANCEAI_LOG_CONTENT")
 
     model_config = SettingsConfigDict(
         # BALANCEAI_ENV_FILE points elsewhere, e.g. a nonexistent file for tests.
