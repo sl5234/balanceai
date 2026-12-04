@@ -558,8 +558,8 @@ the tool signatures below are a draft, not agreed yet):
 - `create_report_definition(query_id, name, terms?)`: takes a `query_id`, not
   SQL, so no SQL passes through the client. The same name updates that report.
 - `list_report_definitions`: shows names, terms and queries.
-- `generate_report`: runs on the read-only connection; asks before writing a
-  CSV (folds in SBL-2).
+- `generate_report`: already runs on the read-only connection and exports only
+  to the exports folder (SBL-2, fixed 2026-12-04); keep that.
 - `delete_report_definition`: unchanged ("forget fun money").
 - Later: a chart spec (Vega-Lite) and a cadence on a report.
 

@@ -1,7 +1,5 @@
-import csv
 from datetime import UTC, datetime
 from enum import StrEnum
-from pathlib import Path
 
 from appdevcommons.unique_id import UniqueIdGenerator
 
@@ -22,21 +20,6 @@ def get_mime_type(extension: str) -> str:
     if ext not in MIME_TYPES:
         raise ValueError(f"Unsupported file type: {ext}")
     return MIME_TYPES[ext]
-
-
-def publish_data(rows: list[dict], local_path: str) -> str:
-    """Write a list of row dicts to a CSV file. Returns the resolved path."""
-    out = Path(local_path)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    if not rows:
-        out.write_text("")
-        return str(out)
-    headers = list(rows[0].keys())
-    with out.open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=headers)
-        writer.writeheader()
-        writer.writerows(rows)
-    return str(out)
 
 
 def utc_now_iso() -> str:

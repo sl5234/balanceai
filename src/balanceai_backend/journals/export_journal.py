@@ -4,17 +4,13 @@ The rows are written to disk and never returned, so they don't reach the
 assistant. Any other shape (chosen columns, totals, grouping) is a report.
 """
 
-import csv
 import datetime
-import os
-import re
-import secrets
 import sqlite3
 from pathlib import Path
 
 from balanceai_backend.db.connection import conn as _default_conn
 from balanceai_backend.db.journal_db import find_journal_lines, find_journals
-from balanceai_backend.paths import EXPORTS_DIR
+from balanceai_backend.utils.csv_export import write_export_csv
 
 EXPORT_COLUMNS = (
     "date",
@@ -28,10 +24,6 @@ EXPORT_COLUMNS = (
     "category",
     "bank_account_id",
 )
-# Text a spreadsheet would run as a formula, e.g. a merchant named
-# "=HYPERLINK(...)" from a bank feed or a receipt.
-_TEXT_COLUMNS = {"description", "counterparty", "category"}
-_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 
 def write_journal_csv(
@@ -62,44 +54,20 @@ def write_journal_csv(
         and (end_date is None or line.date <= end_date)
     ]
 
-    path = _export_path(journals[0].name, start_date, end_date, exports_dir or EXPORTS_DIR)
-    with path.open("w", newline="") as f:
-        writer = csv.writer(f)
-        writer.writerow(EXPORT_COLUMNS)
-        for line in lines:
-            row = line.to_dict()
-            writer.writerow([_safe(c, row[c]) for c in EXPORT_COLUMNS])
-    os.chmod(path, 0o600)  # only the user can read it, like the database
+    path = write_export_csv(
+        _exported_journal_stem(journals[0].name, start_date, end_date),
+        EXPORT_COLUMNS,
+        ([line.to_dict()[c] for c in EXPORT_COLUMNS] for line in lines),
+        exports_dir,
+    )
     return {"path": str(path), "row_count": len(lines)}
 
 
-def _export_path(
-    journal_name: str,
-    start_date: datetime.date | None,
-    end_date: datetime.date | None,
-    folder: Path,
-) -> Path:
-    """A new file's path in the exports folder, creating the folder if needed."""
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder / _exported_journal_file_name(journal_name, start_date, end_date)
-
-
-def _exported_journal_file_name(
+def _exported_journal_stem(
     journal_name: str, start_date: datetime.date | None, end_date: datetime.date | None
 ) -> str:
-    """e.g. 'Personal_2026-10-01_to_2026-10-31_a3f9c2.csv', or
-    'Personal_all_a3f9c2.csv' with no dates. The random suffix keeps one
-    export from overwriting another."""
-    name = re.sub(r"[^A-Za-z0-9_-]+", "_", journal_name).strip("_") or "journal"
+    """e.g. 'Personal_2026-10-01_to_2026-10-31', or 'Personal_all' with no
+    dates; the writer adds a random suffix."""
     if start_date is None and end_date is None:
-        scope = "all"
-    else:
-        scope = f"{start_date or 'start'}_to_{end_date or 'end'}"
-    return f"{name}_{scope}_{secrets.token_hex(3)}.csv"
-
-
-def _safe(column: str, value: object) -> object:
-    """Prefix text a spreadsheet would treat as a formula with an apostrophe."""
-    if column in _TEXT_COLUMNS and isinstance(value, str) and value.startswith(_FORMULA_START):
-        return "'" + value
-    return value
+        return f"{journal_name}_all"
+    return f"{journal_name}_{start_date or 'start'}_to_{end_date or 'end'}"

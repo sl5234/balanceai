@@ -65,6 +65,7 @@ from balanceai_backend.reports.report_definition_db import (
 from balanceai_backend.reports.report_definition_db import (
     save_report_definition as _save_report_definition,
 )
+from balanceai_backend.reports.report_sql import REPORT_FAILED, check_report_sql
 from balanceai_backend.services import anthropic as anthropic_service
 from balanceai_backend.services.gemini import GeminiClient
 from balanceai_backend.services.gemini import converse as gemini_converse
@@ -82,6 +83,7 @@ from balanceai_backend.source_transactions.sync_source_transactions_from_receipt
     suggest_receipt_account,
     sync_source_transactions_from_receipt,
 )
+from balanceai_backend.utils.csv_export import write_export_csv
 from balanceai_backend.utils.journal_line_util import date_range, entry_to_dict, group_into_entries
 from balanceai_backend.utils.log_util import error_text, hidden
 
@@ -304,7 +306,7 @@ def export_journal(
     Returns:
         {"path", "row_count"}. The CSV has one row per line, in date order:
         date, journal_entry_id, account, debit, credit, tax, description,
-        counterparty, category, bank_account_id, transaction_id.
+        counterparty, category, bank_account_id.
 
     Raises:
         ValueError: if the journal doesn't exist or start_date is after end_date.
@@ -632,6 +634,7 @@ def create_report_definition(
     except Exception:
         logger.exception("create_report_definition | response parsing failed")
         raise
+    check_report_sql(sql_template, parameters, readonly_journal_conn)
 
     defn = ReportDefinition(
         name=name,
@@ -676,14 +679,15 @@ def delete_report_definition(report_definition_id: str) -> dict:
 def generate_report(
     report_definition_id: str,
     parameters: dict | None = None,
-    local_path: str | None = None,
+    export_csv: bool = False,
 ) -> dict:
     """
-    Execute a saved report definition with the given parameters.
+    Run a saved report definition with the given parameters.
 
-    Loads the SQL template from the report definition, substitutes all named
-    parameters, and returns metadata about the run. If local_path is provided,
-    the result rows are written to that path as a CSV file.
+    The report runs read-only and can read only the journals. Its rows aren't
+    returned; with export_csv, they're written to a new CSV in the exports
+    folder (on the user's machine, never a path you choose). Tell the user the
+    path.
 
     To see which parameters a report accepts, check the "parameters" field returned
     by list_report_definitions or create_report_definition.
@@ -692,11 +696,16 @@ def generate_report(
         report_definition_id: ID of the report definition to run.
         parameters: Dict of named parameters matching the report definition's
             "parameters" field, e.g. {"start_date": "2025-10-01", "end_date": "2025-10-31"}.
-        local_path: Optional local file path to write the result rows as CSV.
+        export_csv: Write the rows to a CSV in the exports folder.
 
     Returns:
-        dict with report_definition_id, name, description, parameters, sql, row_count,
-        and local_path (only present when local_path argument is provided).
+        dict with report_definition_id, name, description, parameters, sql,
+        row_count, and csv_path (only with export_csv).
+
+    Raises:
+        ValueError: if the report doesn't exist.
+        RuntimeError: if it can't run (e.g. a missing parameter, or SQL that
+            reads something other than the journals).
     """
     matches = _find_report_definitions(report_definition_id=report_definition_id)
     if not matches:
@@ -707,8 +716,13 @@ def generate_report(
     logger.debug("generate_report | id: %s | params: %s", report_definition_id, hidden(params))
     logger.debug("generate_report | sql_template: %s", hidden(defn.sql_template))
 
-    # TODO(SBL-2): run on readonly_journal_conn and ask before writing the CSV.
-    rows = [dict(r) for r in conn.execute(defn.sql_template, params).fetchall()]
+    try:
+        cursor = readonly_journal_conn.execute(defn.sql_template, params)
+        header = [column[0] for column in cursor.description or []]
+        rows = [tuple(r) for r in cursor.fetchall()]
+    except sqlite3.Error as e:
+        logger.warning("generate_report | query failed (%s)", error_text(e))
+        raise RuntimeError(REPORT_FAILED) from None
     logger.debug("generate_report | row_count: %d", len(rows))
 
     result: dict = {
@@ -719,13 +733,8 @@ def generate_report(
         "sql": defn.sql_template,
         "row_count": len(rows),
     }
-
-    if local_path is not None:
-        from balanceai_backend.utils.general_util import publish_data
-
-        publish_data(rows, local_path)
-        result["local_path"] = local_path
-
+    if export_csv:
+        result["csv_path"] = str(write_export_csv(defn.name, header, rows))
     return result
 
 
