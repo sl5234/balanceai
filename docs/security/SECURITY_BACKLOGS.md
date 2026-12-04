@@ -31,6 +31,7 @@ description and server instructions ask for plain-language questions.
 ## SBL-2 — generate_report and create_report_definition aren't locked down
 
 **Added:** 2026-11-03
+**Status:** fixed 2026-12-04
 
 **Problem:** `create_report_definition` saves any SQL it's given, and
 `generate_report` runs it on the main read-write connection and writes the
@@ -39,6 +40,15 @@ rows to any `local_path` as CSV without asking. Saved SQL could read
 
 **Proposed fix:** run report SQL on `readonly_journal_conn`; check it against
 that connection when saved; ask before writing a CSV.
+
+**Fix (2026-12-04):** reports run on `readonly_journal_conn` (read-only; only
+`journals` and `journal_lines`). `create_report_definition` checks the SQL on
+that connection (after Gemini's rewrite) and refuses anything else, including
+several statements. `generate_report` no longer takes a path: `export_csv=True`
+writes a new CSV to the exports folder (`utils/csv_export.py`, shared with
+`export_journal`: random suffix, readable only by the user, formula text
+neutralized). No consent prompt: the rows stay on the user's machine in a
+folder the assistant can't read.
 
 ## SBL-3 — Old tools share data without consent
 

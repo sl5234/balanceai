@@ -67,7 +67,7 @@ See `DEVELOPMENT.md` for setup, linting, formatting, and testing commands.
 | `upload_receipt` | Read a receipt from the receipts folder and book it, after you confirm |
 | `list_journal_entries` | List a journal's entries, after you approve sharing them |
 | `analyze_financial_question` | Answer a spending or income question from the journal |
-| `create_report_definition`, `list_report_definitions`, `delete_report_definition`, `generate_report` | Saved reports (being redesigned: docs/BACKLOGS.md BL-27) |
+| `create_report_definition`, `list_report_definitions`, `delete_report_definition`, `generate_report` | Saved reports: read-only over your journals; `generate_report(export_csv=True)` writes a CSV to the exports folder (being redesigned: docs/BACKLOGS.md BL-27) |
 
 ### balanceai_link_bank (Bank Accounts)
 
