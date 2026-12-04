@@ -28,8 +28,8 @@ A missing key is reported by name when a tool first needs it.
 
 ```bash
 cd src/balanceai_backend
-claude mcp add balanceai_bookkeeping -- venv/bin/python -m balanceai_backend.servers.bookkeeping_server
-claude mcp add balanceai_link_bank -- venv/bin/python -m balanceai_backend.servers.link_bank_server
+claude mcp add balanceai_bookkeeping -s user -- "$PWD/venv/bin/python" -m balanceai_backend.servers.bookkeeping_server
+claude mcp add balanceai_link_bank -s user -- "$PWD/venv/bin/python" -m balanceai_backend.servers.link_bank_server
 ```
 
 Or add directly to `~/.claude.json`:
