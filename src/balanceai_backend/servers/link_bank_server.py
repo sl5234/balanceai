@@ -18,6 +18,7 @@ from balanceai_backend.bank_link.linked_banks import (
     update_link,
 )
 from balanceai_backend.bank_link.plaid_item_db import find_plaid_items as db_find_plaid_items
+from balanceai_backend.config import settings
 from balanceai_backend.db.bank_account_db import find_bank_accounts as db_find_bank_accounts
 from balanceai_backend.helpers.plaid_helper import save_linked_plaid_item
 from balanceai_backend.models.consent import ShareTransactionsConsent
@@ -253,6 +254,7 @@ def sync_bank_transactions(item_id: str | None = None) -> dict:
         ValueError: if a transaction belongs to a Plaid account that has no bank
             account (it was skipped at link/sync time).
     """
+    settings.require("anthropic_api_key")  # fail up front, naming the key to add
     if item_id is None:
         items = db_find_plaid_items()
         if not items:

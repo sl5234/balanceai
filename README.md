@@ -41,10 +41,33 @@ https://github.com/user-attachments/assets/1754dd0f-b755-4de2-a45b-848a146fb04c
 ## Quickstart (about 5 minutes, with Plaid's test bank)
 
 You'll need Python 3.12+, [Claude Code](https://claude.com/claude-code), a free
-[Plaid](https://dashboard.plaid.com) account (Sandbox keys), and API keys for
-[Anthropic](https://console.anthropic.com), [Gemini](https://aistudio.google.com/apikey)
-and [Tavily](https://app.tavily.com). Not sure how to get one? Ask your AI
-assistant, e.g. "How do I get a Plaid Sandbox API key?"
+[Plaid](https://dashboard.plaid.com) account (Sandbox keys), and an
+[Anthropic](https://console.anthropic.com) API key. Optional:
+[Gemini](https://aistudio.google.com/apikey) (saved reports) and
+[Tavily](https://app.tavily.com) (looks up unfamiliar merchants when
+classifying). Not sure how to get one? Ask your AI assistant, e.g. "How do I get
+a Plaid Sandbox API key?"
+
+1. **Set up** (in a normal terminal, not inside Claude Code, so it can ask for
+   your keys):
+
+   ```bash
+   git clone https://github.com/sl5234/balanceai.git && cd balanceai && ./setup.sh
+   ```
+
+   It installs BalanceAI, asks for your keys (hidden as you type) and saves them
+   in `src/balanceai_backend_secrets/.env` (only you can read it), connects it to
+   Claude Code, and offers to keep Claude from opening your data folder directly.
+   Safe to run again. If Claude Code is already open, restart it afterwards
+   (`/exit`, then `claude`).
+
+2. **Try it**: start `claude` and ask:
+   - "Link my bank" → in Plaid, pick any bank and log in with `user_good` / `pass_good`
+   - "Sync my transactions" → put the accounts in a journal called "Personal"
+   - "How much did I spend this month?"
+
+<details>
+<summary>Manual setup (what the script does)</summary>
 
 1. **Install**
 
@@ -82,10 +105,7 @@ assistant, e.g. "How do I get a Plaid Sandbox API key?"
    claude mcp add balanceai_link_bank -s user -- "$PWD/venv/bin/python" -m balanceai_backend.servers.link_bank_server
    ```
 
-4. **Try it**: start `claude` and ask:
-   - "Link my bank" → in Plaid, pick any bank and log in with `user_good` / `pass_good`
-   - "Sync my transactions" → put the accounts in a journal called "Personal"
-   - "How much did I spend this month?"
+</details>
 
 To use your real bank, change these lines in
 `src/balanceai_backend_secrets/.env`:
