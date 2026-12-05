@@ -40,10 +40,21 @@ echo "Found $("$PY" --version) and Claude Code."
 
 # --- 2. Install -------------------------------------------------------------
 say "2/5 Installing (a few minutes the first time)"
-[ -x "$VENV_PY" ] || "$PY" -m venv "$BACKEND/venv"
-"$VENV_PY" -m pip install --quiet --upgrade pip
-"$VENV_PY" -m pip install --quiet -e "$BACKEND[dev]"
-echo "Installed."
+# pip's own output is kept in a log and shown only if something fails.
+INSTALL_LOG="${TMPDIR:-/tmp}/balanceai-install.log"
+if [ -x "$VENV_PY" ] || "$PY" -m venv "$BACKEND/venv" >"$INSTALL_LOG" 2>&1; then
+  if "$VENV_PY" -m pip install --quiet --upgrade pip >>"$INSTALL_LOG" 2>&1 &&
+    "$VENV_PY" -m pip install --quiet -e "$BACKEND[dev]" >>"$INSTALL_LOG" 2>&1; then
+    rm -f "$INSTALL_LOG"
+    echo "Installed."
+  else
+    tail -n 20 "$INSTALL_LOG"
+    fail "Install failed (the last lines are above; the full log is $INSTALL_LOG). Check your internet connection and run ./setup.sh again."
+  fi
+else
+  cat "$INSTALL_LOG"
+  fail "Couldn't create the Python environment (details above). Run ./setup.sh again once that's fixed."
+fi
 
 # --- 3. Keys ----------------------------------------------------------------
 say "3/5 Your keys"
