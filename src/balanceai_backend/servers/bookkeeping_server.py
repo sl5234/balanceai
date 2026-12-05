@@ -12,6 +12,7 @@ from datetime import UTC, date, datetime
 
 from mcp.server.fastmcp import Context, FastMCP
 
+from balanceai_backend.config import settings
 from balanceai_backend.constants import FINANCIAL_QUERY_MODEL_ID
 from balanceai_backend.db.bank_account_db import create_cash_account, find_bank_accounts
 from balanceai_backend.db.connection import conn
@@ -360,6 +361,7 @@ async def upload_receipt(
             says what to ask the user).
         PermissionError: if the user declines or cancels.
     """
+    settings.require("anthropic_api_key")  # fail up front, naming the key to add
     receipt = read_receipt(resolve_receipt_path(file_name))
     if account_id:
         check_receipt_account(account_id, journal_id, receipt.kind, conn=conn)
@@ -492,6 +494,7 @@ async def analyze_financial_question(
             turned into a query.
         RuntimeError: if the query fails.
     """
+    settings.require("anthropic_api_key")  # fail up front, naming the key to add
     check_analyze_filters(start_date, end_date, account_id, journal_id, conn=conn)
 
     user_parts = [f"Question: {question}"]
@@ -603,6 +606,7 @@ def create_report_definition(
         The saved ReportDefinition as a dict, including the parameterized sql_template
         and a list of named parameters.
     """
+    settings.require("gemini_api_key")  # fail up front, naming the key to add
     desc = description or prompt
     system_prompt = report_definition_system_prompt()
     user_message = report_definition_user_message(

@@ -21,6 +21,7 @@ from dataclasses import dataclass
 import anthropic
 from pydantic import BaseModel
 
+from balanceai_backend.config import settings
 from balanceai_backend.db.bank_account_db import find_bank_accounts
 from balanceai_backend.db.connection import conn as _default_conn
 from balanceai_backend.db.transaction_db import find_transactions, update_transaction
@@ -372,7 +373,10 @@ def _classify_batch(inputs: list[dict], stop_signal: _StopSignal) -> _Classifier
 def _search_web(sources: list[SourceTransaction]) -> dict[str, str]:
     """Web search results for merchants the source wasn't sure about, keyed by
     normalized description. One search per distinct description; a failed
-    search is skipped."""
+    search is skipped. Without TAVILY_API_KEY (optional) there are no searches."""
+    if not settings.tavily_api_key:
+        logger.info("TAVILY_API_KEY isn't set; classifying without web lookups")
+        return {}
     results: dict[str, str | None] = {}
     for source in sources:
         key = _normalize_description(source.description)
